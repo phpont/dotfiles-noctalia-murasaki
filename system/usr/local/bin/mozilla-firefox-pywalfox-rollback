@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+STATE="$HOME/.local/state/mozilla-firefox-pywalfox"
+
+echo "Rollback Mozilla Firefox/Pywalfox"
+echo
+
+if [ -f "$STATE/latest-ts" ]; then
+  TS="$(cat "$STATE/latest-ts")"
+else
+  echo "Sem latest-ts em $STATE"
+  exit 1
+fi
+
+BACKUP="$STATE/backups/$TS"
+
+echo "Backup base: $BACKUP"
+echo
+
+echo "Fechando Firefox..."
+pkill -x firefox 2>/dev/null || true
+pkill -x firefox-esr 2>/dev/null || true
+sleep 2
+
+echo "Removendo repo/pinning Mozilla, se existirem..."
+sudo rm -f /etc/apt/sources.list.d/mozilla.sources
+sudo rm -f /etc/apt/sources.list.d/mozilla.list
+sudo rm -f /etc/apt/preferences.d/mozilla
+
+sudo apt update || true
+
+echo
+echo "Reinstalando Firefox ESR Debian..."
+sudo apt install -y firefox-esr || true
+
+echo
+echo "Pywalfox native host será mantido. Para remover:"
+echo "  pywalfox uninstall"
+echo
+echo "Se precisar restaurar perfil antigo:"
+echo "  pkill -x firefox firefox-esr || true"
+echo "  rm -rf ~/.mozilla/firefox"
+echo "  mkdir -p ~/.mozilla"
+echo "  tar -xzf \"$BACKUP/firefox-profile-before.tar.gz\" -C ~/.mozilla"
+echo
+echo "Rollback concluído."

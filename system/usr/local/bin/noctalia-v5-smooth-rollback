@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+STATE="$HOME/.local/state/noctalia-v5-smooth"
+PORTAL_ETC="/etc/xdg-desktop-portal/niri-portals.conf"
+
+echo "Rollback Noctalia v5 smooth fixes"
+echo
+
+if [ -f "$STATE/portal_etc_state" ]; then
+  PORTAL_STATE="$(cat "$STATE/portal_etc_state")"
+else
+  PORTAL_STATE="unknown"
+fi
+
+if [ "$PORTAL_STATE" = "existed" ]; then
+  BACKUP="$(cat "$STATE/portal_etc_backup_path")"
+  if [ -f "$BACKUP" ]; then
+    sudo cp -a "$BACKUP" "$PORTAL_ETC"
+    echo "Portal override restaurado de: $BACKUP"
+  else
+    echo "Backup do portal não encontrado: $BACKUP"
+  fi
+elif [ "$PORTAL_STATE" = "absent" ]; then
+  sudo rm -f "$PORTAL_ETC"
+  echo "Portal override removido: $PORTAL_ETC"
+else
+  echo "Estado anterior do portal desconhecido; não alterei $PORTAL_ETC"
+fi
+
+if [ -f "$STATE/dunst_state_before" ]; then
+  DUNST_BEFORE="$(cat "$STATE/dunst_state_before")"
+else
+  DUNST_BEFORE="unknown"
+fi
+
+if [ "$DUNST_BEFORE" = "masked" ]; then
+  systemctl --user mask dunst.service 2>/dev/null || true
+  echo "Dunst mantido masked."
+else
+  systemctl --user unmask dunst.service 2>/dev/null || true
+  echo "Dunst desmascarado para estado não-masked."
+fi
+
+systemctl --user stop xdg-desktop-portal.service xdg-desktop-portal-gtk.service xdg-desktop-portal-wlr.service xdg-desktop-portal-gnome.service 2>/dev/null || true
+systemctl --user reset-failed xdg-desktop-portal.service xdg-desktop-portal-gtk.service xdg-desktop-portal-wlr.service xdg-desktop-portal-gnome.service 2>/dev/null || true
+timeout 30s systemctl --user start xdg-desktop-portal.service 2>/dev/null || true
+
+echo
+echo "Estado portal:"
+systemctl --user status xdg-desktop-portal.service --no-pager 2>&1 | sed -n '1,120p' || true
+echo
+echo "Estado notificações:"
+busctl --user --no-pager status org.freedesktop.Notifications 2>&1 | sed -n '1,80p' || true

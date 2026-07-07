@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+echo "Rollback Noctalia v5 -> v4"
+if [ ! -f "/usr/local/lib/niri-paulo-session.v4.backup" ]; then
+  echo "Backup não encontrado: /usr/local/lib/niri-paulo-session.v4.backup"
+  exit 1
+fi
+
+cp -a "/usr/local/lib/niri-paulo-session.v4.backup" "/usr/local/bin/niri-paulo-session"
+chmod 0755 "/usr/local/bin/niri-paulo-session"
+
+echo "Restaurado:"
+ls -l "/usr/local/bin/niri-paulo-session"
+echo
+echo "Agora rode:"
+echo "  sudo reboot"

@@ -1,0 +1,19 @@
+// Noctalia v5 Murasaki focus/border override.
+// Loaded from ~/.config/niri-v5/config.kdl.
+// Goal: remove blue active window border/focus color.
+
+layout {
+    focus-ring {
+        width 2
+        active-color "#e8bcfb"
+        inactive-color "#300443"
+        urgent-color "#e80e4f"
+    }
+
+    border {
+        width 2
+        active-color "#e8bcfb"
+        inactive-color "#300443"
+        urgent-color "#e80e4f"
+    }
+}

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+STATE="$HOME/.local/state/sddm-login-identity"
+THEME="/usr/share/sddm/themes/blue-core-noctalia"
+
+if [ ! -f "$STATE/latest-backup" ]; then
+  echo "Backup não encontrado: $STATE/latest-backup"
+  exit 1
+fi
+
+BACKUP="$(cat "$STATE/latest-backup")"
+
+if [ ! -d "$BACKUP" ]; then
+  echo "Diretório de backup não existe: $BACKUP"
+  exit 1
+fi
+
+echo "Restaurando tema:"
+echo "  from: $BACKUP"
+echo "  to:   $THEME"
+echo
+
+sudo rm -rf "$THEME"
+sudo cp -a "$BACKUP" "$THEME"
+sudo chown -R root:root "$THEME"
+sudo find "$THEME" -type d -exec chmod 0755 {} \;
+sudo find "$THEME" -type f -exec chmod 0644 {} \;
+
+echo "Rollback concluído."
+echo "Para aplicar visualmente:"
+echo "  sudo reboot"

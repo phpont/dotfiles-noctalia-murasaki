@@ -1,0 +1,303 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+SRC_THEME="/usr/share/sddm/themes/blue-core"
+DST_THEME="/usr/share/sddm/themes/blue-core-noctalia"
+
+fail() {
+  echo "ERRO: $*" >&2
+  exit 1
+}
+
+[ -d "$SRC_THEME" ] || fail "Tema base não encontrado: $SRC_THEME"
+command -v noctalia >/dev/null 2>&1 || fail "noctalia não encontrado"
+
+WALLPAPER="$(noctalia msg wallpaper-get 2>/dev/null | tail -n1 | tr -d '\r')"
+[ -n "$WALLPAPER" ] || fail "Noctalia não retornou wallpaper."
+[ -f "$WALLPAPER" ] || fail "Wallpaper não encontrado: $WALLPAPER"
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+cp -a "$SRC_THEME/." "$TMP/theme/"
+
+python3 - "$TMP/theme" "$WALLPAPER" "$HOME" <<'PY'
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+theme_dir = Path(sys.argv[1])
+wallpaper = Path(sys.argv[2])
+home = Path(sys.argv[3])
+
+fallback = {
+    "shadow": "#110118",
+    "surface": "#300443",
+    "surface_variant": "#50066f",
+    "on_surface": "#fef7e7",
+    "on_surface_variant": "#e8bcfb",
+    "primary": "#e8bcfb",
+    "secondary": "#8e0cc6",
+    "hover": "#6f099a",
+    "error": "#e80e4f",
+}
+
+def normalize_hex(value):
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    m = re.fullmatch(r"#?([0-9a-fA-F]{6})([0-9a-fA-F]{2})?", value)
+    if not m:
+        return None
+    return "#" + m.group(1).lower()
+
+def walk_json(obj):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield str(k), v
+            yield from walk_json(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from walk_json(v)
+
+def load_palette():
+    palette = dict(fallback)
+    candidates = [
+        home / ".config/noctalia/colorschemes/Murasaki/Murasaki.json",
+        home / ".cache/noctalia/predefined-scheme.json",
+        home / ".config/noctalia/colors.json",
+    ]
+
+    key_map = {
+        "mshadow": "shadow",
+        "shadow": "shadow",
+        "background": "shadow",
+        "msurface": "surface",
+        "surface": "surface",
+        "msurfacevariant": "surface_variant",
+        "surfacevariant": "surface_variant",
+        "surface_variant": "surface_variant",
+        "monsurface": "on_surface",
+        "onsurface": "on_surface",
+        "on_surface": "on_surface",
+        "text": "on_surface",
+        "foreground": "on_surface",
+        "monsurfacevariant": "on_surface_variant",
+        "onsurfacevariant": "on_surface_variant",
+        "on_surface_variant": "on_surface_variant",
+        "muted": "on_surface_variant",
+        "mprimary": "primary",
+        "primary": "primary",
+        "accent": "primary",
+        "msecondary": "secondary",
+        "secondary": "secondary",
+        "mhover": "hover",
+        "hover": "hover",
+        "selection": "hover",
+        "merror": "error",
+        "error": "error",
+        "danger": "error",
+    }
+
+    for path in candidates:
+        if not path.exists():
+            continue
+        try:
+            data = json.loads(path.read_text())
+        except Exception:
+            continue
+
+        for key, value in walk_json(data):
+            clean_key = re.sub(r"[^a-zA-Z0-9_]", "", key).lower()
+            color = normalize_hex(value)
+            if not color:
+                continue
+            if clean_key in key_map:
+                palette[key_map[clean_key]] = color
+
+    return palette
+
+palette = load_palette()
+
+suffix = wallpaper.suffix.lower()
+if suffix not in [".jpg", ".jpeg", ".png", ".webp"]:
+    suffix = ".jpg"
+
+wallpaper_name = "noctalia-wallpaper" + suffix
+wallpaper_dst = theme_dir / wallpaper_name
+shutil.copy2(wallpaper, wallpaper_dst)
+
+# Common background aliases for themes that hardcode conventional names.
+for alias in ["background.jpg", "background.png", "wallpaper.jpg", "wallpaper.png"]:
+    try:
+        shutil.copy2(wallpaper, theme_dir / alias)
+    except Exception:
+        pass
+
+# Make metadata explicit.
+metadata = theme_dir / "metadata.desktop"
+if metadata.exists():
+    text = metadata.read_text(errors="ignore")
+    if re.search(r"^Name=", text, flags=re.M):
+        text = re.sub(r"^Name=.*$", "Name=Blue Core Noctalia", text, flags=re.M)
+    else:
+        text += "\nName=Blue Core Noctalia\n"
+    if re.search(r"^Description=", text, flags=re.M):
+        text = re.sub(r"^Description=.*$", "Description=Blue Core theme synchronized with Noctalia v5 Murasaki", text, flags=re.M)
+    else:
+        text += "Description=Blue Core theme synchronized with Noctalia v5 Murasaki\n"
+    metadata.write_text(text)
+
+# Theme config: many SDDM QML themes read these via config.*
+theme_conf = theme_dir / "theme.conf"
+theme_conf.write_text(f"""[General]
+type=image
+background={wallpaper_name}
+Background={wallpaper_name}
+backgroundPath={wallpaper_name}
+wallpaper={wallpaper_name}
+Wallpaper={wallpaper_name}
+
+font=Noto Sans
+Font=Noto Sans
+
+backgroundColor={palette["shadow"]}
+surfaceColor={palette["surface"]}
+surfaceVariantColor={palette["surface_variant"]}
+textColor={palette["on_surface"]}
+mutedTextColor={palette["on_surface_variant"]}
+primaryColor={palette["primary"]}
+secondaryColor={palette["secondary"]}
+accentColor={palette["hover"]}
+errorColor={palette["error"]}
+
+MainColor={palette["primary"]}
+AccentColor={palette["hover"]}
+BackgroundColor={palette["shadow"]}
+PanelColor={palette["surface"]}
+TextColor={palette["on_surface"]}
+""")
+
+# A user override too, because some SDDM themes prefer it.
+(theme_dir / "theme.conf.user").write_text(theme_conf.read_text())
+
+# Extra machine-readable sync info.
+(theme_dir / "noctalia-sync-info.json").write_text(json.dumps({
+    "source": "Noctalia v5",
+    "palette": "Murasaki",
+    "wallpaper_source": str(wallpaper),
+    "wallpaper_theme_file": wallpaper_name,
+    "colors": palette,
+}, indent=2))
+
+# QML palette file available for patched/imported components.
+(theme_dir / "NoctaliaPalette.qml").write_text(f'''import QtQuick 2.15
+
+QtObject {{
+    readonly property color shadow: "{palette["shadow"]}"
+    readonly property color surface: "{palette["surface"]}"
+    readonly property color surfaceVariant: "{palette["surface_variant"]}"
+    readonly property color onSurface: "{palette["on_surface"]}"
+    readonly property color onSurfaceVariant: "{palette["on_surface_variant"]}"
+    readonly property color primary: "{palette["primary"]}"
+    readonly property color secondary: "{palette["secondary"]}"
+    readonly property color hover: "{palette["hover"]}"
+    readonly property color error: "{palette["error"]}"
+    readonly property string wallpaper: "{wallpaper_name}"
+}}
+''')
+
+def choose_color_for_line(line):
+    l = line.lower()
+    if any(k in l for k in ["error", "danger", "fail", "invalid"]):
+        return palette["error"]
+    if any(k in l for k in ["text", "foreground", "font", "label", "onsurface", "on_surface"]):
+        if any(k in l for k in ["muted", "secondary", "placeholder", "hint", "subtitle"]):
+            return palette["on_surface_variant"]
+        return palette["on_surface"]
+    if any(k in l for k in ["primary", "accent", "highlight", "focus", "selection", "active"]):
+        return palette["primary"]
+    if any(k in l for k in ["secondary"]):
+        return palette["secondary"]
+    if any(k in l for k in ["hover", "pressed"]):
+        return palette["hover"]
+    if any(k in l for k in ["surfacevariant", "surface_variant", "border", "stroke"]):
+        return palette["surface_variant"]
+    if any(k in l for k in ["surface", "panel", "card", "field", "input", "box", "button"]):
+        return palette["surface"]
+    if any(k in l for k in ["background", "bg", "root", "shadow"]):
+        return palette["shadow"]
+    return None
+
+hex_re = re.compile(r'(["\']?)#[0-9a-fA-F]{6,8}(["\']?)')
+
+patched_files = []
+
+for path in theme_dir.rglob("*"):
+    if path.suffix.lower() not in [".qml", ".conf", ".js"]:
+        continue
+    try:
+        text = path.read_text(errors="ignore")
+    except Exception:
+        continue
+
+    original = text
+    lines = []
+    for line in text.splitlines():
+        color = choose_color_for_line(line)
+        if color and "#" in line:
+            line = hex_re.sub(lambda m: f'{m.group(1)}{color}{m.group(2)}', line)
+
+        # Replace obvious hardcoded background/wallpaper image source lines.
+        if re.search(r'\bsource\s*:', line) and re.search(r'background|wallpaper|bg', line, re.I) and re.search(r'\.(png|jpe?g|webp|svg)', line, re.I):
+            indent = re.match(r"^\s*", line).group(0)
+            line = f'{indent}source: Qt.resolvedUrl("{wallpaper_name}")'
+
+        lines.append(line)
+
+    text = "\n".join(lines) + ("\n" if original.endswith("\n") else "")
+
+    # If the theme uses config.background, theme.conf handles it.
+    # If it has a DesignTokens.qml, inject explicit Noctalia tokens at the end.
+    if path.name == "DesignTokens.qml" and "Noctalia generated tokens" not in text:
+        insert = f'''
+    // Noctalia generated tokens
+    readonly property color noctaliaShadow: "{palette["shadow"]}"
+    readonly property color noctaliaSurface: "{palette["surface"]}"
+    readonly property color noctaliaSurfaceVariant: "{palette["surface_variant"]}"
+    readonly property color noctaliaOnSurface: "{palette["on_surface"]}"
+    readonly property color noctaliaOnSurfaceVariant: "{palette["on_surface_variant"]}"
+    readonly property color noctaliaPrimary: "{palette["primary"]}"
+    readonly property color noctaliaSecondary: "{palette["secondary"]}"
+    readonly property color noctaliaHover: "{palette["hover"]}"
+    readonly property color noctaliaError: "{palette["error"]}"
+    readonly property string noctaliaWallpaper: "{wallpaper_name}"
+'''
+        idx = text.rfind("}")
+        if idx != -1:
+            text = text[:idx] + insert + text[idx:]
+        else:
+            text += "\n" + insert
+
+    if text != original:
+        path.write_text(text)
+        patched_files.append(str(path))
+
+print("wallpaper_theme_file=" + wallpaper_name)
+print("palette=" + json.dumps(palette, sort_keys=True))
+print("patched_files:")
+for f in patched_files:
+    print(f)
+PY
+
+sudo rm -rf "$DST_THEME"
+sudo mkdir -p "$DST_THEME"
+sudo cp -a "$TMP/theme/." "$DST_THEME/"
+sudo chown -R root:root "$DST_THEME"
+sudo find "$DST_THEME" -type d -exec chmod 0755 {} \;
+sudo find "$DST_THEME" -type f -exec chmod 0644 {} \;
+
+echo "Tema sincronizado em: $DST_THEME"

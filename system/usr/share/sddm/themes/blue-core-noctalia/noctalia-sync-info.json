@@ -1,0 +1,17 @@
+{
+  "source": "Noctalia v5",
+  "palette": "Murasaki",
+  "wallpaper_source": "/home/paulo/Pictures/Wallpapers/wallhaven-eo773r.jpg",
+  "wallpaper_theme_file": "noctalia-wallpaper.jpg",
+  "colors": {
+    "shadow": "#110118",
+    "surface": "#300443",
+    "surface_variant": "#50066f",
+    "on_surface": "#fef7e7",
+    "on_surface_variant": "#e8bcfb",
+    "primary": "#e8bcfb",
+    "secondary": "#8e0cc6",
+    "hover": "#6f099a",
+    "error": "#e80e4f"
+  }
+}

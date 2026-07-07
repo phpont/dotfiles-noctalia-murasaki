@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+STATE="$HOME/.local/state/noctalia-nautilus-super-e"
+NIRI_CFG="$HOME/.config/niri-v5/config.kdl"
+
+if [ ! -f "$STATE/latest-backup" ]; then
+  echo "Backup não encontrado em $STATE/latest-backup"
+  exit 1
+fi
+
+BACKUP="$(cat "$STATE/latest-backup")"
+
+if [ ! -f "$BACKUP" ]; then
+  echo "Arquivo de backup não existe: $BACKUP"
+  exit 1
+fi
+
+cp -a "$BACKUP" "$NIRI_CFG"
+
+echo "Config restaurada:"
+echo "$NIRI_CFG"
+echo
+
+niri validate --config "$NIRI_CFG" 2>&1 || true
+
+echo
+echo "Rollback concluído. Se o niri não aplicar ao vivo, faça logout/login."

@@ -1,0 +1,164 @@
+@import 'colors.css';
+
+@import url("noctalia.css");
+
+/* >>> noctalia-murasaki-nemo */
+
+/* Noctalia v5 / Murasaki GTK overrides.
+   Target: Nemo/GTK3 first, harmless for most GTK apps. */
+
+@define-color noctalia_shadow #110118;
+@define-color noctalia_surface #300443;
+@define-color noctalia_surface_variant #50066f;
+@define-color noctalia_on_surface #fef7e7;
+@define-color noctalia_on_surface_variant #e8bcfb;
+@define-color noctalia_primary #e8bcfb;
+@define-color noctalia_secondary #8e0cc6;
+@define-color noctalia_hover #6f099a;
+@define-color noctalia_error #e80e4f;
+
+@define-color accent_color #e8bcfb;
+@define-color accent_bg_color #6f099a;
+@define-color accent_fg_color #fef7e7;
+@define-color window_bg_color #110118;
+@define-color window_fg_color #fef7e7;
+@define-color headerbar_bg_color #300443;
+@define-color headerbar_fg_color #fef7e7;
+@define-color card_bg_color #300443;
+@define-color view_bg_color #110118;
+@define-color view_fg_color #fef7e7;
+@define-color sidebar_bg_color #110118;
+@define-color sidebar_fg_color #fef7e7;
+@define-color borders #50066f;
+
+.nemo-window,
+.nemo-window.background,
+window.nemo-window {
+    background-color: @noctalia_shadow;
+    color: @noctalia_on_surface;
+}
+
+.nemo-window headerbar,
+.nemo-window headerbar.titlebar,
+.nemo-window .titlebar,
+headerbar {
+    background: @noctalia_surface;
+    color: @noctalia_on_surface;
+    border-bottom: 1px solid @noctalia_surface_variant;
+    box-shadow: none;
+}
+
+.nemo-window headerbar button,
+.nemo-window .titlebar button,
+.nemo-window button {
+    color: @noctalia_on_surface;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.nemo-window headerbar button:hover,
+.nemo-window .titlebar button:hover,
+.nemo-window button:hover {
+    background: alpha(@noctalia_hover, 0.55);
+    color: @noctalia_on_surface;
+}
+
+.nemo-window headerbar button:checked,
+.nemo-window button:checked {
+    background: @noctalia_hover;
+    color: @noctalia_on_surface;
+}
+
+.nemo-window entry,
+.nemo-window searchentry {
+    background: alpha(@noctalia_surface_variant, 0.72);
+    color: @noctalia_on_surface;
+    border: 1px solid @noctalia_surface_variant;
+    caret-color: @noctalia_primary;
+    selection-background-color: @noctalia_hover;
+    selection-color: @noctalia_on_surface;
+}
+
+.nemo-window entry:focus,
+.nemo-window searchentry:focus {
+    border-color: @noctalia_primary;
+    box-shadow: 0 0 0 1px alpha(@noctalia_primary, 0.45);
+}
+
+.nemo-window placessidebar,
+.nemo-window .places-sidebar,
+.nemo-window .sidebar,
+.nemo-window stacksidebar,
+.nemo-window treeview.sidebar {
+    background: @noctalia_shadow;
+    color: @noctalia_on_surface;
+    border-right: 1px solid @noctalia_surface_variant;
+}
+
+.nemo-window placessidebar row,
+.nemo-window .places-sidebar row,
+.nemo-window .sidebar row {
+    color: @noctalia_on_surface;
+}
+
+.nemo-window placessidebar row:selected,
+.nemo-window .places-sidebar row:selected,
+.nemo-window .sidebar row:selected {
+    background: @noctalia_hover;
+    color: @noctalia_on_surface;
+}
+
+.nemo-window .view,
+.nemo-window iconview,
+.nemo-window treeview.view,
+.nemo-window list,
+.nemo-window grid {
+    background: @noctalia_shadow;
+    color: @noctalia_on_surface;
+}
+
+.nemo-window .view:selected,
+.nemo-window iconview:selected,
+.nemo-window treeview.view:selected,
+.nemo-window list row:selected,
+.nemo-window gridchild:selected {
+    background: @noctalia_hover;
+    color: @noctalia_on_surface;
+}
+
+.nemo-window paned separator {
+    background: @noctalia_surface_variant;
+}
+
+.nemo-window scrollbar slider {
+    background: alpha(@noctalia_primary, 0.55);
+    border-radius: 999px;
+}
+
+.nemo-window scrollbar slider:hover {
+    background: @noctalia_primary;
+}
+
+.nemo-window menubar,
+.nemo-window menu,
+.nemo-window popover,
+.nemo-window context-menu {
+    background: @noctalia_surface;
+    color: @noctalia_on_surface;
+    border-color: @noctalia_surface_variant;
+}
+
+.nemo-window menuitem:hover,
+.nemo-window modelbutton:hover {
+    background: @noctalia_hover;
+    color: @noctalia_on_surface;
+}
+
+.nautilus-window,
+window.nautilus-window {
+    background: @noctalia_shadow;
+    color: @noctalia_on_surface;
+}
+
+/* <<< noctalia-murasaki-nemo */

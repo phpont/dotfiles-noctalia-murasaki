@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+echo "Rollback SDDM Noctalia theme"
+echo
+
+sudo rm -f /etc/sddm.conf.d/zzzz-noctalia-theme.conf
+sudo rm -f /etc/sddm.conf.d/99-noctalia-theme.conf
+
+echo "Overrides Noctalia removidos."
+echo
+echo "Tema SDDM agora volta a ser definido pelos arquivos restantes:"
+echo "  /etc/sddm.conf.d/theme.conf"
+echo "  /etc/sddm.conf.d/kde_settings.conf"
+echo
+echo "Estado atual:"
+for f in /etc/sddm.conf /etc/sddm.conf.d/*.conf; do
+  [ -f "$f" ] || continue
+  echo
+  echo "----- $f -----"
+  sed -n '1,100p' "$f"
+done
+
+echo
+echo "Para aplicar no login:"
+echo "  sudo reboot"

@@ -1,0 +1,327 @@
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
+import "."
+
+Rectangle {
+    id: root
+    width: 1920
+    height: 1080
+    color: DesignTokens.bg0
+
+    property int currentSessionIndex: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
+    property string currentUser: userModel.lastUser && userModel.lastUser.length > 0 ? userModel.lastUser : (userModel.count > 0 ? userModel.data(userModel.index(0, 0), Qt.UserRole + 1) : "")
+    property string currentIcon: ""
+    property string errorText: ""
+
+    function refreshUserMeta() {
+        currentIcon = ""
+        for (var i = 0; i < userModel.count; ++i) {
+            var idx = userModel.index(i, 0)
+            var name = userModel.data(idx, Qt.UserRole + 1)
+            if (name === currentUser) {
+                currentIcon = userModel.data(idx, Qt.UserRole + 4)
+                return
+            }
+        }
+    }
+
+    function doLogin() {
+        if (!userField.text || !passwordField.text) {
+            errorText = "fill username and password"
+            return
+        }
+        errorText = ""
+        sddm.login(userField.text, passwordField.text, currentSessionIndex)
+    }
+
+    Component.onCompleted: {
+        refreshUserMeta()
+        passwordField.forceActiveFocus()
+    }
+
+    Connections {
+        target: sddm
+        function onLoginFailed() {
+            root.errorText = "authentication failed"
+            passwordField.text = ""
+            passwordField.forceActiveFocus()
+        }
+        function onLoginSucceeded() {
+            root.errorText = ""
+        }
+    }
+
+    Image {
+        anchors.fill: parent
+        source: "login-debian.webp"
+        fillMode: Image.PreserveAspectCrop
+        opacity: 0.34
+        smooth: true
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: "#6606090F"
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#22000000" }
+            GradientStop { position: 0.55; color: "#4A06090F" }
+            GradientStop { position: 1.0; color: "#7006090F" }
+        }
+    }
+
+    Column {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 18
+
+        Text {
+            text: "PLR"
+            color: DesignTokens.primary
+            font.family: DesignTokens.font_mono
+            font.pixelSize: 22
+            opacity: 0.95
+            anchors.horizontalCenter: parent.horizontalCenter
+        }
+
+        Text {
+            id: clockText
+            text: Qt.formatTime(new Date(), "hh:mm")
+            color: DesignTokens.text0
+            font.family: DesignTokens.font_mono
+            font.pixelSize: 76
+            anchors.horizontalCenter: parent.horizontalCenter
+        }
+
+        Timer {
+            interval: 1000
+            running: true
+            repeat: true
+            onTriggered: clockText.text = Qt.formatTime(new Date(), "hh:mm")
+        }
+
+        Rectangle {
+            id: loginCard
+            width: 560
+            height: 390
+            radius: 18
+            color: "#E60B1320"
+            border.width: 1
+            border.color: DesignTokens.bg2
+            anchors.horizontalCenter: parent.horizontalCenter
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 26
+                spacing: 14
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 14
+
+                    Rectangle {
+                        width: 64
+                        height: 64
+                        radius: 32
+                        color: "#22101A2B"
+                        border.width: 1
+                        border.color: DesignTokens.primary
+
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            source: root.currentIcon
+                            fillMode: Image.PreserveAspectFit
+                            visible: root.currentIcon && root.currentIcon.length > 0
+                            smooth: true
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !(root.currentIcon && root.currentIcon.length > 0)
+                            text: "[]"
+                            color: DesignTokens.primary
+                            font.family: DesignTokens.font_mono
+                            font.pixelSize: 18
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Text {
+                            text: "UNLOCK"
+                            color: DesignTokens.primary
+                            font.family: DesignTokens.font_mono
+                            font.pixelSize: 20
+                        }
+
+                        Text {
+                            text: "blue-core / retro-brutalist"
+                            color: DesignTokens.text1
+                            font.family: DesignTokens.font_sans
+                            font.pixelSize: 12
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 1
+                    color: DesignTokens.bg2
+                    opacity: 0.9
+                }
+
+                Text {
+                    text: "user"
+                    color: DesignTokens.text1
+                    font.family: DesignTokens.font_mono
+                    font.pixelSize: 11
+                }
+
+                TextField {
+                    id: userField
+                    Layout.fillWidth: true
+                    text: root.currentUser
+                    color: DesignTokens.text0
+                    selectedTextColor: DesignTokens.bg0
+                    selectionColor: DesignTokens.primary
+                    font.family: DesignTokens.font_mono
+                    font.pixelSize: 15
+                    padding: 14
+
+                    background: Rectangle {
+                        radius: 12
+                        color: "#CC101A2B"
+                        border.width: 1
+                        border.color: parent.activeFocus ? DesignTokens.secondary : DesignTokens.bg2
+                    }
+
+                    onTextChanged: {
+                        root.currentUser = text
+                        root.refreshUserMeta()
+                    }
+                }
+
+                Text {
+                    text: "password"
+                    color: DesignTokens.text1
+                    font.family: DesignTokens.font_mono
+                    font.pixelSize: 11
+                }
+
+                TextField {
+                    id: passwordField
+                    Layout.fillWidth: true
+                    color: DesignTokens.text0
+                    selectedTextColor: DesignTokens.bg0
+                    selectionColor: DesignTokens.primary
+                    font.family: DesignTokens.font_mono
+                    font.pixelSize: 15
+                    padding: 14
+                    echoMode: TextInput.Password
+                    inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                    passwordCharacter: "•"
+
+                    background: Rectangle {
+                        radius: 12
+                        color: "#CC101A2B"
+                        border.width: 1
+                        border.color: parent.activeFocus ? DesignTokens.secondary : DesignTokens.bg2
+                    }
+
+                    onAccepted: root.doLogin()
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: root.errorText.length > 0 ? root.errorText : "press enter to unlock"
+                    color: root.errorText.length > 0 ? DesignTokens.error : DesignTokens.text1
+                    font.family: DesignTokens.font_mono
+                    font.pixelSize: 11
+                    wrapMode: Text.Wrap
+                }
+
+                Item { Layout.fillHeight: true }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 46
+                        radius: 12
+                        color: "#EE101A2B"
+                        border.width: 1
+                        border.color: DesignTokens.primary
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "ENTER"
+                            color: DesignTokens.text0
+                            font.family: DesignTokens.font_mono
+                            font.pixelSize: 14
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: root.doLogin()
+                        }
+                    }
+
+                    Rectangle {
+                        width: 46
+                        height: 46
+                        radius: 12
+                        color: "#AA101A2B"
+                        border.width: 1
+                        border.color: DesignTokens.bg2
+                        visible: sddm.canReboot
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "R"
+                            color: DesignTokens.text1
+                            font.family: DesignTokens.font_mono
+                            font.pixelSize: 13
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: sddm.reboot()
+                        }
+                    }
+
+                    Rectangle {
+                        width: 46
+                        height: 46
+                        radius: 12
+                        color: "#AA101A2B"
+                        border.width: 1
+                        border.color: DesignTokens.bg2
+                        visible: sddm.canPowerOff
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "P"
+                            color: DesignTokens.text1
+                            font.family: DesignTokens.font_mono
+                            font.pixelSize: 13
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: sddm.powerOff()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

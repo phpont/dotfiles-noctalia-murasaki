@@ -1,0 +1,9 @@
+[SddmGreeterTheme]
+Name=Blue Core Noctalia
+Description=Blue Core theme synchronized with Noctalia v5 Murasaki
+Type=sddm-theme
+Version=0.1
+MainScript=Main.qml
+Theme-Id=blue-core
+Theme-API=2.0
+QtVersion=6

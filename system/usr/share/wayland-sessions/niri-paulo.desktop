@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Niri Noctalia
+Comment=Niri compositor with Noctalia v5 shell
+Exec=/usr/local/bin/niri-paulo-session
+Type=Application
+DesktopNames=niri

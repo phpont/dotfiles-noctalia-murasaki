@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -u
+
+LOG="$HOME/.local/state/noctalia/noctalia-v5-start.log"
+mkdir -p "$(dirname "$LOG")"
+
+{
+  echo
+  echo "===== noctalia-v5-start $(date -Is) ====="
+  echo "USER=$USER"
+  echo "HOME=$HOME"
+  echo "WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}"
+  echo "DISPLAY=${DISPLAY:-}"
+  echo "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-}"
+  echo "XDG_SESSION_DESKTOP=${XDG_SESSION_DESKTOP:-}"
+  echo "DESKTOP_SESSION=${DESKTOP_SESSION:-}"
+  echo "DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-}"
+  command -v noctalia || true
+  noctalia --version || true
+  echo "Starting: noctalia --daemon"
+} >> "$LOG" 2>&1
+
+exec /usr/bin/noctalia --daemon >> "$LOG" 2>&1

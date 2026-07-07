@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+export XDG_SESSION_DESKTOP=niri
+export XDG_CURRENT_DESKTOP=niri
+export DESKTOP_SESSION=niri
+export NIRI_CONFIG="$HOME/.config/niri-v5/config.kdl"
+
+exec /usr/local/bin/niri --session --config "$NIRI_CONFIG"

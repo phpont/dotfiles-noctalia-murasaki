@@ -1,0 +1,26 @@
+[General]
+type=image
+background=noctalia-wallpaper.jpg
+Background=noctalia-wallpaper.jpg
+backgroundPath=noctalia-wallpaper.jpg
+wallpaper=noctalia-wallpaper.jpg
+Wallpaper=noctalia-wallpaper.jpg
+
+font=Noto Sans
+Font=Noto Sans
+
+backgroundColor=#110118
+surfaceColor=#300443
+surfaceVariantColor=#50066f
+textColor=#fef7e7
+mutedTextColor=#e8bcfb
+primaryColor=#e8bcfb
+secondaryColor=#8e0cc6
+accentColor=#6f099a
+errorColor=#e80e4f
+
+MainColor=#e8bcfb
+AccentColor=#6f099a
+BackgroundColor=#110118
+PanelColor=#300443
+TextColor=#fef7e7

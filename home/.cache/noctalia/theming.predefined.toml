@@ -1,0 +1,7 @@
+[config]
+
+[templates.alacritty]
+input_path = "/etc/xdg/quickshell/noctalia-shell/Assets/Templates/terminal/alacritty-predefined.toml"
+output_path = "/home/paulo/.config/alacritty/themes/noctalia.toml"
+post_hook = "/etc/xdg/quickshell/noctalia-shell/Scripts/bash/template-apply.sh alacritty"
+
